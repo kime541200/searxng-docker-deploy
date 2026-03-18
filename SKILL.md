@@ -39,25 +39,31 @@ EOF
 
 ## 3. 核心配置編輯 (`searxng/settings.yml`)
 
-為了讓 Agent 或程式能呼叫搜尋介面，必須啟用 JSON 格式輸出。
+為了讓 Agent 或程式能呼叫搜尋介面，必須啟用 JSON 格式輸出。**注意：必須在兩個地方同時啟用。**
 
 | 項目 | 設定建議 |
 |------|----------|
-| 啟用格式 | 加入 `json` 到 `server.formats` |
-| 安全性 | 確保 `server.secret_key` 已更新 |
-| 引擎優化 | 視需求開啟或關閉特定搜尋引擎 |
+| 啟用格式 | **必須**在 `server.formats` 與 `search.formats` 同時加入 `json` |
+| 安全性 | **必須**修改 `server.secret_key`，否則容器會崩潰 |
+| 監聽位址 | 容器內維持 `bind_address: "0.0.0.0"` 與 `port: 8080` |
 
-**啟用 JSON API 範例：**
+**正確的 JSON API 配置範例：**
 ```yaml
 server:
+  secret_key: "這裡填入隨機生成的密鑰" # 不可使用預設值
   formats:
     - html
-    - json  # 必須加入此行
+    - json # 第一處：伺服器層級支援
+
+search:
+  formats:
+    - html
+    - json # 第二處：搜尋介面層級支援 (若漏掉此處會導致 403 Forbidden)
 ```
 
 ## 4. 啟動服務
 
-使用 Docker Compose 啟動所有容器（包含 SearXNG, Valkey/Redis, Caddy）。
+使用 Docker Compose 啟動所有容器。在 macOS 上若遇到網路問題，建議直接使用 `docker-compose.yaml` 的埠映射規避 `host` 模式限制。
 
 ```bash
 docker-compose up -d
@@ -84,9 +90,11 @@ docker-compose logs -f searxng
 
 ## 6. 常見問題與解決 (Troubleshooting)
 
+- **JSON API 傳回 403 Forbidden**: 這是最常見的問題。請檢查 `settings.yml`，確保 `search.formats` 之下也有加入 `json`。
+- **容器啟動後立刻退出 (Exited)**: 檢查日誌 `docker logs searxng`。若看到 `server.secret_key is not changed`，代表你必須修改密鑰，不能使用預設的 `ultrasecretkey`。
+- **macOS 連線失敗 (Connection Refused)**: macOS 的 Docker Desktop 不完全支援 `network_mode: host`。建議在 `docker-compose.yaml` 中將 `searxng` 的 `ports` 修改為直連模式（例如 `"127.0.0.1:5566:8080"`）來規避此問題。
 - **Google 403**: Google 引擎常有反爬蟲機制，若持續失敗，建議更換 IP 或使用其他引擎（如 Ahmia, Bing, DuckDuckGo）。
-- **Caddy TLS 警告**: 在 `localhost` 測試時，Caddy 會生成自簽憑證，瀏覽器會提示不安全，直接忽略即可。
-- **秘鑰不匹配**: 確保 `.env` 中的 `SEARXNG_HOSTNAME` 與 `settings.yml` 中的配置一致。
+- **Caddy TLS 錯誤**: 若使用 IP (如 `127.0.0.1`) 作為 `SEARXNG_HOSTNAME`，Caddy 會因無法申請證書而報錯。請在 `.env` 中使用 `http://127.0.0.1` 或是手動修改 `Caddyfile` 註解掉 `tls`。
 
 ## 7. 自定義 IP 與 Port (Custom IP & Port)
 
