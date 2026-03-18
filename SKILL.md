@@ -121,6 +121,10 @@ docker-compose up -d --force-recreate
 
 ---
 
+## 8. 配置範例
+
+完整的配置範例請參考 [此目錄](./references/searxng-docker/)。
+
 ## 依賴工具
 - **Docker & Docker Compose**: 容器化運行環境。
 - **OpenSSL**: 用於生成隨機密鑰。
