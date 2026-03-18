@@ -88,6 +88,29 @@ docker-compose logs -f searxng
 - **Caddy TLS 警告**: 在 `localhost` 測試時，Caddy 會生成自簽憑證，瀏覽器會提示不安全，直接忽略即可。
 - **秘鑰不匹配**: 確保 `.env` 中的 `SEARXNG_HOSTNAME` 與 `settings.yml` 中的配置一致。
 
+## 7. 自定義 IP 與 Port (Custom IP & Port)
+
+### 1. 修改外部存取 Port (Caddy Proxy)    
+若想變更外部存取的 Port (例如從 80 改為 8888)：
+- **檔案**: `.env`                        
+- **操作**: 修改 `SEARXNG_HOSTNAME=localhost:8888`
+                                          
+### 2. 修改直連 Port 或 綁定 IP (SearXNG Direct)  
+若想變更 SearXNG 容器對外映射的 Port 或限制存取來源：
+- **檔案**: `docker-compose.yaml`
+- **操作**: 編輯 `searxng` 服務下的 `ports`
+  ```yaml
+  ports:
+    - "127.0.0.1:9090:8080"  # 僅限本機，Port 9090
+    - "0.0.0.0:9090:8080"    # 允許所有介面，Port 9090
+  ```
+
+### 3. 套用變更
+修改完任何設定後，必須重新啟動容器：
+```bash
+docker-compose up -d --force-recreate
+```
+
 ---
 
 ## 依賴工具
